@@ -1,0 +1,20 @@
+{
+  "captured_from": "37982b1",
+  "clock": "2026-07-15T17:00:00Z",
+  "inventory": {
+    "statusCode": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, s-maxage=20, max-age=10, stale-while-revalidate=30"
+    },
+    "body": "{\"generated\":\"Jul 15, 2026, 12:00 PM\",\"singles\":[{\"name\":\"Arcanine\",\"set\":\"Base Set\",\"number\":\"23\",\"variant\":\"Holo\",\"language\":\"Japanese\",\"condition\":\"LP\",\"price_band\":\"$10–20\",\"featured\":true,\"tcgplayer_url\":\"https://www.tcgplayer.com/product/1234/x\"},{\"name\":\"Big Single\",\"set\":\"Jungle\",\"number\":\"4\",\"variant\":\"\",\"language\":\"English\",\"condition\":\"NM\",\"price_band\":\"$250+\",\"featured\":false,\"tcgplayer_url\":null},{\"name\":\"No Price\",\"set\":\"Jungle\",\"number\":\"3\",\"variant\":\"\",\"language\":\"English\",\"condition\":\"NM\",\"price_band\":null,\"featured\":false,\"tcgplayer_url\":null},{\"name\":\"Zapdos\",\"set\":\"Fossil\",\"number\":\"15\",\"variant\":\"\",\"language\":\"English\",\"condition\":\"NM\",\"price_band\":\"Under $10\",\"featured\":false,\"tcgplayer_url\":null}],\"graded\":[{\"name\":\"Blastoise\",\"set\":\"POKEMON GAME\",\"number\":\"2\",\"variant\":\"\",\"language\":\"Japanese\",\"grading_company\":\"CGC\",\"grade\":\"8.5\",\"price_band\":\"Under $100\",\"featured\":false,\"cert_number\":\"10000002\",\"slab_image\":\"card_images/slab_10000002.jpg\"},{\"name\":\"CHARIZARD-HOLO\",\"set\":\"POKEMON GAME\",\"number\":\"4\",\"variant\":\"1ST EDITION\",\"language\":\"English\",\"grading_company\":\"PSA\",\"grade\":\"MINT 9\",\"price_band\":\"$1,000+\",\"featured\":true,\"cert_number\":\"10000001\",\"slab_image\":\"card_images/slab_10000001.jpg\"},{\"name\":\"Venusaur\",\"set\":\"POKEMON GAME\",\"number\":\"15\",\"variant\":\"\",\"language\":\"English\",\"grading_company\":\"BGS\",\"grade\":\"9\",\"price_band\":\"$500–1,000\",\"featured\":false,\"cert_number\":\"10000004\",\"slab_image\":\"card_images/slab_10000004.jpg\"}],\"sealed\":[{\"name\":\"Elite Trainer Box\",\"language\":\"English\",\"quantity\":1,\"price_band\":\"$500+\",\"featured\":false,\"sealed_image\":\"card_images/sealed_elite_trainer_box.jpg\"},{\"name\":\"Gem Pack Vol. 2 Booster Box\",\"language\":\"Chinese\",\"quantity\":3,\"price_band\":\"$50–$150\",\"featured\":true,\"sealed_image\":\"card_images/sealed_gem_pack_vol_2_booster_box.jpg\"}]}"
+  },
+  "schedule": {
+    "statusCode": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, s-maxage=300, max-age=60, stale-while-revalidate=600"
+    },
+    "body": "{\"generated\":\"Jul 15, 2026, 12:00 PM\",\"shows\":[{\"month\":\"July\",\"monthShort\":\"JUL\",\"dateRange\":\"14–15\",\"startDay\":14,\"endDay\":15,\"year\":2026,\"monthNum\":7,\"name\":\"Ends Today Show\",\"venue\":\"Main Hall\",\"city\":\"Dallas, TX\"},{\"month\":\"July\",\"monthShort\":\"JUL\",\"dateRange\":\"JUL 31 – AUG 2\",\"startDay\":31,\"endDay\":2,\"year\":2026,\"monthNum\":7,\"name\":\"Month Spanning Show\",\"venue\":\"\",\"city\":\"Austin\"},{\"month\":\"August\",\"monthShort\":\"AUG\",\"dateRange\":\"15–15\",\"startDay\":15,\"endDay\":15,\"year\":2026,\"monthNum\":8,\"name\":\"One Day Show\",\"venue\":\"Expo\",\"city\":\"Belton, TX\"},{\"month\":\"September\",\"monthShort\":\"SEP\",\"dateRange\":\"5–5\",\"startDay\":5,\"endDay\":5,\"year\":2026,\"monthNum\":9,\"name\":\"ISO Show\",\"venue\":\"\",\"city\":\"\"}]}"
+  }
+}

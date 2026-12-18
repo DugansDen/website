@@ -1,16 +1,29 @@
 /**
- * Netlify Function: /api/inventory
+ * Netlify Function: /.netlify/functions/inventory
  *
- * Queries Turso for public-safe inventory data and returns the same JSON
- * shape the static inventory_data.json used. Sensitive columns (cost,
- * market_price, list_price, pct_market, acquisition_*, assigned_basis,
- * trade_value_in, source_url, alt_url, cl_url, id, _client_id) are
- * NEVER selected or returned.
+ * Returns the public inventory as JSON: { generated, singles, graded,
+ * sealed, source, image_source }. Reads the legacy (desktop) database or
+ * the platform database, chosen by DEN_SOURCE; the JSON shape is the
+ * same either way, so the pages do not care which.
  *
- * Required environment variables (set in Netlify UI, never in code):
- *   TURSO_URL    e.g. https://your-db-name-yourorg.turso.io
- *   TURSO_TOKEN  your Turso auth token
+ * Only a price BAND ever leaves this function. Cost, acquisition, market
+ * price and the exact list price are never returned; on the platform
+ * database they are never selected either, apart from the one price the
+ * band is worked out from.
+ *
+ * A graded card's `slab_image` points at the item-image function when
+ * the database holds an image for it, and otherwise at the static file
+ * card_images/slab_<cert>.jpg (which the page already handles when it
+ * is missing).
+ *
+ * Settings: see netlify/functions/README.md.
  */
+
+import { resolveConfig, pipeline, errorResponse } from '../lib/turso.js';
+import {
+  legacyPublicWhere, PLATFORM_PUBLIC_WHERE,
+  legacyPublicData, legacySealedQuantity, itemImageUrl, isValidImageId,
+} from '../lib/public-items.js';
 
 // ── Price band tables (must match _export_inventory_preview.py) ───────────────
 const BANDS_SINGLES = [
@@ -46,51 +59,235 @@ function priceBand(price, cls) {
   return table[table.length - 1][1];
 }
 
-// ── Turso HTTP query helper ───────────────────────────────────────────────────
-async function queryTurso(sql) {
-  let url = (process.env.TURSO_URL || '').trim();
-  const token = process.env.TURSO_TOKEN;
+const text = v => (v === null || v === undefined ? '' : String(v));
 
-  if (!url || !token) {
-    throw new Error('TURSO_URL and TURSO_TOKEN environment variables are required');
+function staticSlabPath(cert) {
+  return cert ? `card_images/slab_${cert}.jpg` : null;
+}
+
+function sealedImagePath(name) {
+  const sealedSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  return sealedSlug ? `card_images/sealed_${sealedSlug}.jpg` : null;
+}
+
+function need(result, what) {
+  if (result.error) throw new Error(`Turso error (${what}): ${result.error}`);
+  return result.rows;
+}
+
+// The image index is a list of ids and sizes, never the bytes. If it
+// cannot be read the feed still works: every slab gets its static path.
+function imageIndex(result) {
+  const index = new Map();
+  if (result.error) {
+    console.error('inventory: image index unavailable, using static slab paths:', result.error);
+    return index;
+  }
+  for (const r of result.rows) index.set(String(r.item_id), r.size_bytes ?? 0);
+  return index;
+}
+
+// ── Legacy (desktop) database ─────────────────────────────────────────────────
+async function loadLegacy(cfg) {
+  const [itemsResult, imagesResult] = await pipeline(cfg.db, [
+    // SELECT only item_class (for filtering) and the data blob (source of truth).
+    // Sensitive fields like cost, market_price, list_price, pct_market, id,
+    // acquisition_* live in the blob and are filtered out below before
+    // anything leaves the server.
+    { sql: `
+      SELECT item_class, data
+      FROM items
+      WHERE ${legacyPublicWhere()}
+    ` },
+    // Which slabs have an image in the database: ids and sizes only.
+    { sql: `
+      SELECT m.item_id, m.size_bytes
+      FROM item_images m
+      JOIN items i ON i.id = m.item_id
+      WHERE i.item_class = 'Graded'
+    ` },
+  ]);
+  const rows = need(itemsResult, 'items');
+  const images = imageIndex(imagesResult);
+
+  const singles = [];
+  const graded  = [];
+  const sealed  = [];
+
+  for (const row of rows) {
+    const cls = row.item_class;
+
+    // The shared public rule: parses the blob, and drops sold/internal,
+    // hidden and sold-out items.
+    const d = legacyPublicData(row);
+    if (!d) continue;
+
+    // Price band — prefer list_price, fall back to market_price. Exact value discarded.
+    const rawPrice = parseFloat(d.list_price || d.market_price || 0);
+    const band = priceBand(rawPrice, cls);
+
+    const name    = (d.name     || '').trim();
+    const set     = (d.set_name || '').trim();
+    const number  = (d.number   || '').trim();
+    const variant = (d.variant  || '').trim();
+
+    if (cls === 'Singles') {
+      singles.push({
+        name,
+        set,
+        number,
+        variant,
+        language:     d.language || 'English',
+        condition:    (d.grade || 'NM').trim(),
+        price_band:   band,
+        featured:     Boolean(d.featured),
+        tcgplayer_url: (d.source_url || '').trim() || null,
+      });
+    } else if (cls === 'Graded') {
+      const cert = String(d.id || '').trim();
+      graded.push({
+        name,
+        set,
+        number,
+        variant,
+        language:        d.language || 'English',
+        grading_company: (d.grading_company || '').trim().toUpperCase(),
+        grade:           (d.grade || '').trim(),
+        price_band:      band,
+        featured:        Boolean(d.featured),
+        cert_number:     cert || null,
+        slab_image:      (images.has(cert) && itemImageUrl(cert, images.get(cert))) || staticSlabPath(cert),
+      });
+    } else if (cls === 'Sealed') {
+      sealed.push({
+        name,
+        language:    d.language || 'English',
+        quantity:    legacySealedQuantity(d),
+        price_band:  band,
+        featured:    Boolean(d.featured),
+        sealed_image: sealedImagePath(name),
+      });
+    }
+  }
+  return { singles, graded, sealed };
+}
+
+// ── Platform database ─────────────────────────────────────────────────────────
+// Only the columns the public feed needs. `band_price` is the one price
+// read (list price, else market price), and only its band is returned.
+const PLATFORM_ITEMS_SQL = `
+      SELECT i.id, i.item_class, i.name, i.set_name, i.number, i.variant,
+             i.language, i.condition, i.grader, i.grade, i.cert, i.legacy_id,
+             i.quantity, i.featured, i.source_url,
+             COALESCE(NULLIF(i.list_price, 0), NULLIF(i.market_price, 0), 0) AS band_price
+      FROM items i
+      WHERE ${PLATFORM_PUBLIC_WHERE}
+    `;
+
+const PLATFORM_IMAGE_INDEX_SQL = `
+      SELECT m.item_id, m.size_bytes
+      FROM item_images m
+      JOIN items i ON i.id = m.item_id
+      WHERE i.item_class = 'Graded'
+        AND ${PLATFORM_PUBLIC_WHERE}
+        AND m.deleted_at IS NULL
+        AND m.image_bytes_b64 IS NOT NULL
+    `;
+
+// The key a platform item's image has in the LEGACY database: the id the
+// desktop app knew the card by (the cert number, for a slab).
+export const legacyImageKey = r => text(r.legacy_id).trim() || text(r.cert).trim();
+
+async function loadPlatform(cfg) {
+  let rows;
+  let images;      // key -> size
+  let keyOf;       // item row -> its key in `images`
+
+  if (cfg.imageSource === 'platform') {
+    const [itemsResult, imagesResult] = await pipeline(cfg.db, [
+      { sql: PLATFORM_ITEMS_SQL },
+      { sql: PLATFORM_IMAGE_INDEX_SQL },
+    ]);
+    rows = need(itemsResult, 'items');
+    images = imageIndex(imagesResult);
+    keyOf = r => text(r.id);
+  } else {
+    // Images still live in the legacy database, keyed by the legacy id.
+    const [itemsResult] = await pipeline(cfg.db, [{ sql: PLATFORM_ITEMS_SQL }]);
+    rows = need(itemsResult, 'items');
+    keyOf = legacyImageKey;
+    const keys = [...new Set(rows.filter(r => r.item_class === 'Graded').map(keyOf).filter(isValidImageId))];
+    images = new Map();
+    if (keys.length) {
+      try {
+        const [imagesResult] = await pipeline(cfg.imageDb, [{
+          sql: `SELECT item_id, size_bytes FROM item_images WHERE item_id IN (${keys.map(() => '?').join(', ')})`,
+          args: keys,
+        }]);
+        images = imageIndex(imagesResult);
+      } catch (err) {
+        console.error('inventory: legacy image index unavailable, using static slab paths:', err);
+      }
+    }
   }
 
-  // Accept libsql:// or https:// — the HTTP pipeline API always needs https://
-  if (url.startsWith('libsql://')) url = 'https://' + url.slice('libsql://'.length);
-  else if (!url.startsWith('https://') && !url.startsWith('http://')) url = 'https://' + url;
+  const singles = [];
+  const graded  = [];
+  const sealed  = [];
 
-  const endpoint = url.replace(/\/$/, '') + '/v2/pipeline';
+  for (const r of rows) {
+    const cls = r.item_class;
+    const band = priceBand(parseFloat(r.band_price || 0), cls);
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      requests: [
-        { type: 'execute', stmt: { sql } },
-        { type: 'close' },
-      ],
-    }),
-  });
+    const name    = text(r.name).trim();
+    const set     = text(r.set_name).trim();
+    const number  = text(r.number).trim();
+    const variant = text(r.variant).trim();
+    const language = text(r.language) || 'English';
+    const featured = Boolean(Number(r.featured));
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Turso HTTP ${res.status}: ${text}`);
+    if (cls === 'Singles') {
+      singles.push({
+        name,
+        set,
+        number,
+        variant,
+        language,
+        condition:    (text(r.condition) || 'NM').trim(),
+        price_band:   band,
+        featured,
+        tcgplayer_url: text(r.source_url).trim() || null,
+      });
+    } else if (cls === 'Graded') {
+      const cert = text(r.cert).trim() || text(r.legacy_id).trim();
+      const key = keyOf(r);
+      graded.push({
+        name,
+        set,
+        number,
+        variant,
+        language,
+        grading_company: text(r.grader).trim().toUpperCase(),
+        grade:           text(r.grade).trim(),
+        price_band:      band,
+        featured,
+        cert_number:     cert || null,
+        // The URL carries the platform item id either way; the image
+        // function works out where the bytes are.
+        slab_image:      (images.has(key) && itemImageUrl(text(r.id), images.get(key))) || staticSlabPath(cert),
+      });
+    } else if (cls === 'Sealed') {
+      sealed.push({
+        name,
+        language,
+        quantity:    Number(r.quantity),
+        price_band:  band,
+        featured,
+        sealed_image: sealedImagePath(name),
+      });
+    }
   }
-
-  const body = await res.json();
-  const result = body.results?.[0];
-  if (result?.type !== 'ok') {
-    throw new Error(`Turso error: ${JSON.stringify(result)}`);
-  }
-
-  // Convert columnar response to array of plain objects
-  const cols = result.response.result.cols.map(c => c.name);
-  return result.response.result.rows.map(row =>
-    Object.fromEntries(cols.map((col, i) => [col, row[i]?.value ?? null]))
-  );
+  return { singles, graded, sealed };
 }
 
 // ── Handler ───────────────────────────────────────────────────────────────────
@@ -101,84 +298,10 @@ export async function handler(event) {
   }
 
   try {
-    // SELECT only item_class (for filtering) and the data blob (source of truth).
-    // All other columns are intentionally excluded — sensitive fields like cost,
-    // market_price, list_price, pct_market, id, acquisition_* live in the blob
-    // and are filtered out below before anything leaves the server.
-    const rows = await queryTurso(`
-      SELECT item_class, data
-      FROM items
-      WHERE item_class IN ('Singles', 'Graded', 'Sealed')
-        AND data IS NOT NULL
-    `);
-
-    const singles = [];
-    const graded  = [];
-    const sealed  = [];
-
-    for (const row of rows) {
-      const cls = row.item_class;
-
-      // The data blob is the authoritative source (mirrors _export_inventory_preview.py)
-      let d = {};
-      try { d = JSON.parse(row.data || '{}'); } catch { continue; }
-
-      // Skip items marked as sold/internal
-      if (d.skip_value_in_total) continue;
-
-      // Skip items the owner has flagged as hidden from the website
-      if (d.hide_from_website) continue;
-
-      // Price band — prefer list_price, fall back to market_price. Exact value discarded.
-      const rawPrice = parseFloat(d.list_price || d.market_price || 0);
-      const band = priceBand(rawPrice, cls);
-
-      const name    = (d.name     || '').trim();
-      const set     = (d.set_name || '').trim();
-      const number  = (d.number   || '').trim();
-      const variant = (d.variant  || '').trim();
-
-      if (cls === 'Singles') {
-        singles.push({
-          name,
-          set,
-          number,
-          variant,
-          language:     d.language || 'English',
-          condition:    (d.grade || 'NM').trim(),
-          price_band:   band,
-          featured:     Boolean(d.featured),
-          tcgplayer_url: (d.source_url || '').trim() || null,
-        });
-      } else if (cls === 'Graded') {
-        graded.push({
-          name,
-          set,
-          number,
-          variant,
-          language:        d.language || 'English',
-          grading_company: (d.grading_company || '').trim().toUpperCase(),
-          grade:           (d.grade || '').trim(),
-          price_band:      band,
-          featured:        Boolean(d.featured),
-          cert_number:     String(d.id || '').trim() || null,
-          slab_image:      String(d.id || '').trim() ? `card_images/slab_${String(d.id).trim()}.jpg` : null,
-        });
-      } else if (cls === 'Sealed') {
-        let qty = 1;
-        try { qty = parseInt(d.quantity ?? 1, 10); } catch { qty = 1; }
-        if (qty <= 0) continue; // sold out
-        const sealedSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-        sealed.push({
-          name,
-          language:    d.language || 'English',
-          quantity:    qty,
-          price_band:  band,
-          featured:    Boolean(d.featured),
-          sealed_image: sealedSlug ? `card_images/sealed_${sealedSlug}.jpg` : null,
-        });
-      }
-    }
+    const cfg = resolveConfig();
+    const { singles, graded, sealed } = cfg.source === 'platform'
+      ? await loadPlatform(cfg)
+      : await loadLegacy(cfg);
 
     // Sort alphabetically by name
     const byName = (a, b) => (a.name || '').localeCompare(b.name || '');
@@ -192,7 +315,12 @@ export async function handler(event) {
       timeZone: 'America/Chicago',
     });
 
-    const payload = { generated, singles, graded, sealed };
+    // `source` says which database this came from. The pages ignore it;
+    // it is there so the owner can check after changing DEN_SOURCE.
+    const payload = {
+      generated, singles, graded, sealed,
+      source: cfg.source, image_source: cfg.imageSource,
+    };
 
     return {
       statusCode: 200,
@@ -209,10 +337,6 @@ export async function handler(event) {
 
   } catch (err) {
     console.error('inventory function error:', err);
-    return {
-      statusCode: 500,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Failed to load inventory' }),
-    };
+    return errorResponse(err, 'Failed to load inventory');
   }
 }
