@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-    <title>The Roster — Dugan's Legendary Den</title>
+    <title>Upcoming Shows — Dugan's Legendary Den</title>
     <meta name="description" content="Upcoming card shows for Dugan's Legendary Den across Texas. Dates, venues, and where to find the booth.">
     <link rel="icon" type="image/png" href="brand/logo.png">
     <link rel="stylesheet" href="styles-v2.css?v=20260515g">
@@ -19,7 +19,7 @@
 
     <nav class="den-nav" aria-label="Primary">
         <div class="den-nav-inner">
-            <a href="counter.html" class="den-nav-brand">
+            <a href="/" class="den-nav-brand">
                 <img src="brand/logo.png" alt="" class="den-nav-logo">
                 <span class="den-nav-wordmark">
                     <span class="name">Dugan's Legendary Den</span>
@@ -27,10 +27,10 @@
                 </span>
             </a>
             <div class="den-nav-links">
-                <a href="counter.html"     class="den-nav-link">The Counter</a>
-                <a href="cases.html"       class="den-nav-link">The Cases</a>
-                <a href="roster.html"      class="den-nav-link" aria-current="page">The Roster</a>
-                <a href="apothecary.html"  class="den-nav-link">The Apothecary</a>
+                <a href="/"     class="den-nav-link">Home</a>
+                <a href="inventory.html"       class="den-nav-link">Inventory</a>
+                <a href="shows.html"      class="den-nav-link" aria-current="page">Shows</a>
+                <a href="gear.html"  class="den-nav-link">Gear</a>
             </div>
         </div>
     </nav>
@@ -40,9 +40,9 @@
     <section class="den-section">
         <div class="den-section-inner">
             <span class="den-eyebrow">Where We'll Be</span>
-            <h1 class="den-heading">The Roster</h1>
+            <h1 class="den-heading">Upcoming Shows</h1>
             <div class="den-divider"><span class="den-divider-line"></span><span class="den-divider-diamond"></span><span class="den-divider-line"></span></div>
-            <p class="den-subheading">The roaming card cart's season schedule. Come find the booth — fresh inventory added every show.</p>
+            <p class="den-subheading">Dates and venues for the card shows we're set up at. Come find the booth — fresh inventory at every show.</p>
 
             <div class="den-billing-grid" id="roster-grid">
                 <!-- Populated by JS -->
@@ -70,12 +70,12 @@
                 </div>
             </div>
             <div class="den-footer-col">
-                <h4>The Chambers</h4>
+                <h4>Explore</h4>
                 <ul>
-                    <li><a href="counter.html">The Counter</a></li>
-                    <li><a href="cases.html">The Cases</a></li>
-                    <li><a href="roster.html">The Roster</a></li>
-                    <li><a href="apothecary.html">The Apothecary</a></li>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="shows.html">Shows</a></li>
+                    <li><a href="gear.html">Gear</a></li>
                 </ul>
             </div>
             <div class="den-footer-col">
@@ -90,21 +90,21 @@
     </footer>
 
     <nav class="den-bottom-nav" aria-label="Primary (mobile)">
-        <a href="counter.html" class="den-bottom-link">
+        <a href="/" class="den-bottom-link">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            <span>Counter</span>
+            <span>Home</span>
         </a>
-        <a href="cases.html" class="den-bottom-link">
+        <a href="inventory.html" class="den-bottom-link">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v6H4zm0 10h6v6H4zm10-10h6v6h-6zm0 10h6v6h-6z"/></svg>
-            <span>Cases</span>
+            <span>Inventory</span>
         </a>
-        <a href="roster.html" class="den-bottom-link" aria-current="page">
+        <a href="shows.html" class="den-bottom-link" aria-current="page">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
-            <span>Roster</span>
+            <span>Shows</span>
         </a>
-        <a href="apothecary.html" class="den-bottom-link">
+        <a href="gear.html" class="den-bottom-link">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4z"/></svg>
-            <span>Apothecary</span>
+            <span>Gear</span>
         </a>
     </nav>
 
@@ -186,8 +186,15 @@
         grid.innerHTML = html;
     }
 
-    fetch('/schedule.json')
-        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    // Shows come from the live schedule feed; the static file is the fallback
+    // (local preview, or the feed being down).
+    function loadSchedule() {
+        const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+        return get('/.netlify/functions/schedule')
+            .then(d => (d && Array.isArray(d.shows) && d.shows.length) ? d : get('/schedule.json'))
+            .catch(() => get('/schedule.json'));
+    }
+    loadSchedule()
         .then(data => renderRoster(data.shows || []))
         .catch(() => {
             document.getElementById('roster-grid').innerHTML =

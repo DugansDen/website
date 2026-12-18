@@ -41,3 +41,50 @@
   for = "/.netlify/functions/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"
+
+# The 2026-12 revamp gave the pages plain names. The earlier names keep
+# working so old links, bookmarks and printed QR codes still land.
+[[redirects]]
+  from = "/counter"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/counter.html"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/cases"
+  to = "/inventory.html"
+  status = 301
+[[redirects]]
+  from = "/cases.html"
+  to = "/inventory.html"
+  status = 301
+[[redirects]]
+  from = "/roster"
+  to = "/shows.html"
+  status = 301
+[[redirects]]
+  from = "/roster.html"
+  to = "/shows.html"
+  status = 301
+[[redirects]]
+  from = "/apothecary"
+  to = "/gear.html"
+  status = 301
+[[redirects]]
+  from = "/apothecary.html"
+  to = "/gear.html"
+  status = 301
+[[redirects]]
+  from = "/inventory"
+  to = "/inventory.html"
+  status = 200
+[[redirects]]
+  from = "/shows"
+  to = "/shows.html"
+  status = 200
+[[redirects]]
+  from = "/gear"
+  to = "/gear.html"
+  status = 200
