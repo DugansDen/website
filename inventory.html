@@ -481,7 +481,9 @@ function thumbCell(item) {
         return `<img class="card-thumb-sealed" src="${esc(item.sealed_image)}" alt="${esc(item.name)}" loading="lazy"
             onerror="_sealedImgError(this)">`;
     }
-    if (!item.set || !item.number) {
+    // A slab scan needs no set or number to be shown, so a slab that has
+    // one skips this check (some slabs carry no card number).
+    if ((!item.set || !item.number) && !item.slab_image) {
         return `<div class="thumb-placeholder">–</div>`;
     }
     // Singles carry a tcgplayer_url — extract the product ID and serve the image
@@ -623,6 +625,8 @@ function _sealedImgError(img) {
 
 // Fallback when a slab image file is missing: replace with lazy-load placeholder
 function _slabImgError(img) {
+    // No set or number means there is nothing to look the card up by.
+    if (!img.dataset.set || !img.dataset.num) return _sealedImgError(img);
     const d = document.createElement('div');
     d.className = 'thumb-placeholder card-thumb-lazy';
     d.dataset.set  = img.dataset.set  || '';
