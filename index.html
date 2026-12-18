@@ -16,7 +16,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English+SC&family=Alfa+Slab+One&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
     <style>
     /* About: the booth photo beside the text (stacked on phones). */
-    .den-meet-photo { margin: 0; }
+    .den-meet-photo { margin: 0 0 2.2rem; position: relative; }
+    .den-meet-photo .den-meet-face {
+        position: absolute; right: -14px; bottom: -34px;
+        width: clamp(96px, 26%, 150px); height: auto; aspect-ratio: 1;
+        border-radius: 50%; object-fit: cover;
+        border: 3px solid #E3BD4D;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    }
+    @media (max-width: 767px) { .den-meet-photo .den-meet-face { right: 10px; } }
     .den-meet-photo img {
         width: 100%; height: auto; display: block;
         border-radius: 10px;
@@ -124,6 +132,7 @@
         <div class="den-meet-inner">
             <figure class="den-meet-photo">
                 <img src="booth-2026.jpg" alt="The Dugan's Legendary Den booth: three tables of display cases under orange Arcanine banners" loading="lazy" width="1200" height="675">
+                <img src="dugan.jpg" alt="Dugan, owner of Dugan's Legendary Den, at a card show" class="den-meet-face" loading="lazy" width="480" height="480">
             </figure>
             <div class="den-meet-body">
                 <span class="den-eyebrow">Meet the Den</span>
