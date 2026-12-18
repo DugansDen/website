@@ -14,6 +14,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English+SC&family=Alfa+Slab+One&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+    /* About: the booth photo beside the text (stacked on phones). */
+    .den-meet-photo { margin: 0; }
+    .den-meet-photo img {
+        width: 100%; height: auto; display: block;
+        border-radius: 10px;
+        border: 1px solid rgba(227, 189, 77, 0.45);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    @media (min-width: 768px) { .den-meet-inner { grid-template-columns: 1fr 1.2fr; } }
+    </style>
 </head>
 <body class="page-counter has-bottom-nav">
 
@@ -110,7 +121,10 @@
 
     <!-- ====== MEET THE DEN ====== -->
     <section class="den-section den-meet">
-        <div class="den-meet-inner den-meet-inner--text-only">
+        <div class="den-meet-inner">
+            <figure class="den-meet-photo">
+                <img src="booth.jpg" alt="Dugan at the Dugan's Legendary Den booth at a Texas card show" loading="lazy" width="800" height="600">
+            </figure>
             <div class="den-meet-body">
                 <span class="den-eyebrow">Meet the Den</span>
                 <h2 class="den-heading">A Card Shop on the Road, Built on Trust.</h2>
