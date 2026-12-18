@@ -15,23 +15,36 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English+SC&family=Alfa+Slab+One&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
     <style>
-    /* About: the booth photo beside the text (stacked on phones). */
-    .den-meet-photo { margin: 0 0 2.2rem; position: relative; }
-    .den-meet-photo .den-meet-face {
-        position: absolute; right: -14px; bottom: -34px;
-        width: clamp(96px, 26%, 150px); height: auto; aspect-ratio: 1;
-        border-radius: 50%; object-fit: cover;
-        border: 3px solid #E3BD4D;
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    /* About: a real portrait beside a first-person note, the booth below. */
+    .den-meet-me { margin: 0; text-align: center; }
+    .den-meet-me img {
+        width: min(100%, 360px); height: auto; display: inline-block;
+        border-radius: 14px;
+        border: 1px solid rgba(227, 189, 77, 0.5);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
-    @media (max-width: 767px) { .den-meet-photo .den-meet-face { right: 10px; } }
-    .den-meet-photo img {
+    .den-meet-body .den-heading { margin-bottom: 0.9rem; }
+    .den-meet-sign {
+        font-family: var(--dld-font-display);
+        font-size: 1.35rem; color: #E3BD4D; margin-top: 0.25rem;
+    }
+    .den-meet-booth {
+        max-width: var(--dld-content-max);
+        margin: 3rem auto 0; padding: 0 var(--dld-pad-x);
+    }
+    .den-meet-booth img {
         width: 100%; height: auto; display: block;
-        border-radius: 10px;
-        border: 1px solid rgba(227, 189, 77, 0.45);
+        border-radius: 12px;
+        border: 1px solid rgba(227, 189, 77, 0.4);
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
-    @media (min-width: 768px) { .den-meet-inner { grid-template-columns: 1.25fr 1fr; } }
+    .den-meet-booth figcaption {
+        text-align: center; margin-top: 0.8rem;
+        font-style: italic; opacity: 0.8; font-size: 0.95rem;
+    }
+    @media (min-width: 768px) {
+        .den-meet-inner { grid-template-columns: 0.8fr 1.3fr; }
+    }
     </style>
 </head>
 <body class="page-counter has-bottom-nav">
@@ -130,17 +143,22 @@
     <!-- ====== MEET THE DEN ====== -->
     <section class="den-section den-meet">
         <div class="den-meet-inner">
-            <figure class="den-meet-photo">
-                <img src="booth-2026.jpg" alt="The Dugan's Legendary Den booth: three tables of display cases under orange Arcanine banners" loading="lazy" width="1200" height="675">
-                <img src="dugan.jpg" alt="Dugan, owner of Dugan's Legendary Den, at a card show" class="den-meet-face" loading="lazy" width="480" height="480">
+            <figure class="den-meet-me">
+                <img src="dugan.jpg" alt="Nick, who runs Dugan's Legendary Den, smiling at a card show" loading="lazy" width="720" height="900">
             </figure>
             <div class="den-meet-body">
-                <span class="den-eyebrow">Meet the Den</span>
-                <h2 class="den-heading">A Card Shop on the Road, Built on Trust.</h2>
-                <p>Dugan's Legendary Den is a US-based Pokémon TCG business based in Austin, Texas. We operate primarily at card shows in Austin and the DFW area, with plans to expand into other regions.</p>
-                <p>Our setup is built around accessibility, variety, and real-time market movement — so we can serve both collectors and competitive buyers with strong inventory turnover and consistent demand at live events.</p>
+                <span class="den-eyebrow">Who's Behind the Table</span>
+                <h2 class="den-heading">Hi, I'm Nick.</h2>
+                <p>I run Dugan's Legendary Den, a family-owned Pokémon card shop out of Austin, Texas. We don't have a storefront. You'll find us set up at card shows around Austin and Dallas–Fort Worth, and we've been at it since 2025.</p>
+                <p>We buy, sell, and trade singles, graded slabs, and sealed product. Every card on the table has a price on it, and the inventory on this site is the same list I work from at the show.</p>
+                <p>Look for the orange tables and the Arcanine. Bring your trade binder, or just come say hi.</p>
+                <p class="den-meet-sign">— Nick</p>
             </div>
         </div>
+        <figure class="den-meet-booth">
+            <img src="booth-2026.jpg" alt="The Dugan's Legendary Den booth: three tables of display cases under orange Arcanine banners" loading="lazy" width="1200" height="675">
+            <figcaption>The booth. If you see this much orange, you've found us.</figcaption>
+        </figure>
     </section>
 
 
